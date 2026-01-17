@@ -16,10 +16,32 @@ import tempfile
 import re
 
 
+def detect_csv_encoding(csv_file):
+    """Erkennt automatisch das richtige Encoding der CSV-Datei."""
+    encodings = ['utf-8-sig', 'utf-8', 'latin-1', 'iso-8859-1', 'windows-1252', 'cp1252']
+
+    for encoding in encodings:
+        try:
+            with open(csv_file, 'r', encoding=encoding) as f:
+                # Versuche die ersten paar Zeilen zu lesen
+                for _ in range(10):
+                    line = f.readline()
+                    if not line:
+                        break
+                # Wenn wir hier ankommen, hat das Encoding funktioniert
+                return encoding
+        except (UnicodeDecodeError, UnicodeError):
+            continue
+
+    # Fallback: latin-1 kann alle Bytes lesen (auch wenn die Interpretation falsch sein könnte)
+    return 'latin-1'
+
+
 def parse_csv_metadata(csv_file):
     """Parst die Metadaten am Anfang der CSV-Datei."""
     metadata = {}
-    with open(csv_file, 'r', encoding='utf-8-sig') as f:
+    encoding = detect_csv_encoding(csv_file)
+    with open(csv_file, 'r', encoding=encoding) as f:
         reader = csv.reader(f)
         for row in reader:
             if row and row[0] == 'ID':  # Start der Haupttabelle
@@ -33,8 +55,9 @@ def parse_csv_items(csv_file):
     """Parst die Audit-Items aus der CSV-Datei."""
     items = []
     found_header = False
+    encoding = detect_csv_encoding(csv_file)
 
-    with open(csv_file, 'r', encoding='utf-8-sig') as f:
+    with open(csv_file, 'r', encoding=encoding) as f:
         reader = csv.reader(f)
         for row in reader:
             if not found_header:
