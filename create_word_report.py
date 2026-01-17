@@ -476,12 +476,31 @@ def create_word_report(csv_file, output_file):
 
 if __name__ == "__main__":
     import sys
+    import glob
 
     if len(sys.argv) > 1:
         csv_file = sys.argv[1]
     else:
-        # Standard-Pfad
-        csv_file = "audit_a01e498f74034e02a8863d25a54a39d9/audit_a01e498f74034e02a8863d25a54a39d9.csv"
+        # Automatische Suche nach audit_* Ordner
+        audit_folders = glob.glob("audit_*/")
+
+        if not audit_folders:
+            print("Fehler: Kein audit_* Ordner gefunden!")
+            print("Stelle sicher, dass ein Ordner mit dem Namen 'audit_...' im aktuellen Verzeichnis existiert.")
+            sys.exit(1)
+
+        # Nimm den ersten gefundenen Ordner
+        audit_folder = audit_folders[0].rstrip('/')
+
+        # Suche nach CSV-Datei im Ordner
+        csv_files = glob.glob(f"{audit_folder}/*.csv")
+
+        if not csv_files:
+            print(f"Fehler: Keine CSV-Datei im Ordner '{audit_folder}' gefunden!")
+            sys.exit(1)
+
+        csv_file = csv_files[0]
+        print(f"Verwende CSV-Datei: {csv_file}")
 
     if not os.path.exists(csv_file):
         print(f"Fehler: CSV-Datei nicht gefunden: {csv_file}")
